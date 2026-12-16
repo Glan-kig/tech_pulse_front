@@ -11,6 +11,7 @@ if (apiBaseUrl) {
   const articlesUrl = new URL('articles/', `${apiBaseUrl.replace(/\/+$/, '')}/`);
   let pageUrl = new URL(articlesUrl);
   pageUrl.searchParams.set('page', '1');
+  pageUrl.searchParams.set('page_size', '100');
   const visitedPages = new Set();
 
   while (pageUrl) {
