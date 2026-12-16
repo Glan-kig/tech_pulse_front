@@ -9,11 +9,18 @@ let shouldWriteSitemap = true;
 
 if (apiBaseUrl) {
   const articlesUrl = new URL('articles/', `${apiBaseUrl.replace(/\/+$/, '')}/`);
-  let page = 1;
+  let pageUrl = new URL(articlesUrl);
+  pageUrl.searchParams.set('page', '1');
+  const visitedPages = new Set();
 
-  while (true) {
-    const pageUrl = new URL(articlesUrl);
-    pageUrl.searchParams.set('page', String(page));
+  while (pageUrl) {
+    if (visitedPages.has(pageUrl.href)) {
+      throw new Error(`Articles API repeated pagination URL: ${pageUrl}`);
+    }
+    if (visitedPages.size >= 1000) {
+      throw new Error('Articles API pagination exceeded 1000 pages.');
+    }
+    visitedPages.add(pageUrl.href);
 
     const response = await fetch(pageUrl);
     if (!response.ok) {
@@ -31,8 +38,11 @@ if (apiBaseUrl) {
     }
 
     if (!data.next) break;
-    page += 1;
-    if (page > 1000) throw new Error('Articles API pagination exceeded 1000 pages.');
+
+    pageUrl = new URL(data.next, pageUrl);
+    if (pageUrl.origin !== articlesUrl.origin) {
+      throw new Error('Articles API pagination link changed origin.');
+    }
   }
 } else {
   console.warn('SITEMAP_API_URL or VITE_API_URL is not set; generating a sitemap with the homepage only.');
