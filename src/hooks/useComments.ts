@@ -5,22 +5,45 @@ import { getComments, createComment, deleteComment, toggleLikeComment } from '..
 export const useComments = (articleId?: number) => {
   const [comments, setComments] = useState<Comment[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const fetchComments = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await getComments();
-      // Filtrer par article si un ID est passé
-      const filtered = articleId ? data.filter((c) => c.article === articleId) : data;
-      setComments(filtered);
+      if (!articleId) {
+        setComments([]);
+        setHasMore(false);
+        return;
+      }
+      const data = await getComments(articleId);
+      setComments(data.results);
+      setPage(1);
+      setHasMore(Boolean(data.next));
     } catch (err: any) {
       setError(err.message || 'Erreur lors du chargement des commentaires.');
     } finally {
       setLoading(false);
     }
   }, [articleId]);
+
+  const loadMore = async () => {
+    if (!articleId || !hasMore || loading) return;
+    setLoading(true);
+    try {
+      const nextPage = page + 1;
+      const data = await getComments(articleId, nextPage);
+      setComments((prev) => [...prev, ...data.results]);
+      setPage(nextPage);
+      setHasMore(Boolean(data.next));
+    } catch (err: any) {
+      setError(err.message || 'Erreur lors du chargement des commentaires.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     fetchComments();
@@ -67,7 +90,9 @@ export const useComments = (articleId?: number) => {
   return {
     comments,
     loading,
+    hasMore,
     error,
+    loadMore,
     addComment,
     removeComment,
     likeComment: handleLikeComment,
