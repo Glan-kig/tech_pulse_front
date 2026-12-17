@@ -173,8 +173,13 @@ export const toggleFavoriteArticle = async (id: number | string): Promise<{ stat
 };
 
 // --- Commentaires ---
-export const getComments = async (): Promise<Comment[]> => {
-  const response = await apiClient.get<Comment[]>('/comments/');
+export const getComments = async (
+  articleId: number,
+  page = 1
+): Promise<PaginatedResponse<Comment>> => {
+  const response = await apiClient.get<PaginatedResponse<Comment>>('/comments/', {
+    params: { article: articleId, page },
+  });
   return response.data;
 };
 

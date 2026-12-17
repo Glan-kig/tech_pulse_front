@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useArticles } from '../hooks/useArticles';
 import { useCategories } from '../hooks/useCategories';
 import { sendContact } from '../services/api';
@@ -16,6 +17,7 @@ export const Home: React.FC<HomeProps> = ({ user, onOpenAuth }) => {
   const { categories } = useCategories();
   // Ajout de toggleFavorite déstructuré depuis useArticles
   const { articles, count, page, setPage, loading, error, refetch, toggleFavorite } = useArticles();
+  const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const ARTICLES_PER_PAGE = 6;
 
@@ -29,11 +31,37 @@ export const Home: React.FC<HomeProps> = ({ user, onOpenAuth }) => {
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (searchTimeout.current) clearTimeout(searchTimeout.current);
     refetch({
-      q: searchQuery || undefined,
+      q: searchQuery.trim() || undefined,
       category: selectedCategory || undefined
     });
   };
+
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    if (searchTimeout.current) clearTimeout(searchTimeout.current);
+    searchTimeout.current = setTimeout(() => {
+      refetch({
+        q: value.trim() || undefined,
+        category: selectedCategory || undefined
+      });
+    }, 300);
+  };
+
+  const handleCategoryChange = (value: string) => {
+    const category = value ? Number(value) : '';
+    setSelectedCategory(category);
+    if (searchTimeout.current) clearTimeout(searchTimeout.current);
+    refetch({
+      q: searchQuery.trim() || undefined,
+      category: category || undefined
+    });
+  };
+
+  useEffect(() => () => {
+    if (searchTimeout.current) clearTimeout(searchTimeout.current);
+  }, []);
 
   const handleFavoriteClick = (e: React.MouseEvent, articleId: number) => {
     e.preventDefault();
@@ -101,15 +129,15 @@ export const Home: React.FC<HomeProps> = ({ user, onOpenAuth }) => {
                 className="w-full bg-transparent text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 font-medium focus:outline-none text-sm sm:text-base"
                 placeholder="Rechercher une innovation..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => handleSearchChange(e.target.value)}
               />
             </div>
 
-            <div className="px-4 py-2 hidden md:block border-r border-slate-200 dark:border-slate-800">
+            <div className="px-4 py-2 border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-800">
               <select
                 className="bg-transparent text-slate-700 dark:text-slate-200 font-medium text-sm focus:outline-none cursor-pointer w-44"
                 value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value ? Number(e.target.value) : '')}
+                onChange={(e) => handleCategoryChange(e.target.value)}
               >
                 <option value="" className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">Toutes catégories</option>
                 {categories.map((cat) => (
@@ -159,7 +187,7 @@ export const Home: React.FC<HomeProps> = ({ user, onOpenAuth }) => {
               {articles.map((article) => (
                 <article 
                   key={article.id} 
-                  className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 hover:border-cyan-500/40 rounded-2xl overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-md dark:shadow-lg dark:hover:shadow-cyan-500/5 transition-all duration-300 group"
+                  className="relative bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 hover:border-cyan-500/40 rounded-2xl overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-md dark:shadow-lg dark:hover:shadow-cyan-500/5 transition-all duration-300 group"
                 >
                   <div>
                     {article.image_url ? (
@@ -203,7 +231,12 @@ export const Home: React.FC<HomeProps> = ({ user, onOpenAuth }) => {
                       </div>
 
                       <h3 className="font-bold text-slate-900 dark:text-slate-100 text-lg leading-snug group-hover:text-cyan-500 transition-colors duration-200">
-                        {article.title}
+                        <Link
+                          to={`/article/${article.id}`}
+                          className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-cyan-500"
+                        >
+                          {article.title}
+                        </Link>
                       </h3>
                       
                       <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
@@ -223,7 +256,7 @@ export const Home: React.FC<HomeProps> = ({ user, onOpenAuth }) => {
                           <button 
                             type="button"
                             onClick={(e) => handleFavoriteClick(e, article.id)}
-                            className="text-slate-400 hover:text-cyan-500 transition-colors cursor-pointer"
+                            className="relative z-10 text-slate-400 hover:text-cyan-500 transition-colors cursor-pointer"
                             title={user ? "Ajouter/Retirer des favoris" : "Se connecter pour ajouter aux favoris"}
                           >
                             <i className={`bi ${article.is_favorited ? 'bi-bookmark-fill text-emerald-500' : 'bi-bookmark-plus'} text-lg`}></i>
@@ -232,7 +265,7 @@ export const Home: React.FC<HomeProps> = ({ user, onOpenAuth }) => {
                           {/* Bouton Détails */}
                           <a 
                             href={`/article/${article.id}`} 
-                            className="border border-cyan-500/30 hover:border-cyan-500 text-cyan-600 dark:text-cyan-400 hover:bg-cyan-500/10 text-xs font-bold px-3 py-1.5 rounded-full transition-all duration-200 flex items-center gap-1"
+                            className="relative z-10 border border-cyan-500/30 hover:border-cyan-500 text-cyan-600 dark:text-cyan-400 hover:bg-cyan-500/10 text-xs font-bold px-3 py-1.5 rounded-full transition-all duration-200 flex items-center gap-1"
                           >
                             Détails <i className="bi bi-chevron-right text-[10px]"></i>
                           </a>

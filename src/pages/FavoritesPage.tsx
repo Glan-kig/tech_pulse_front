@@ -74,7 +74,7 @@ export const FavoritesPage: React.FC = () => {
             {Array.isArray(favorites) && favorites.map((fav) => {
               const { article } = fav;
               return (
-                <div
+                <article
                   key={fav.id}
                   className="group relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-cyan-500/40 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 flex flex-col justify-between"
                 >
@@ -102,7 +102,7 @@ export const FavoritesPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => removeFavorite(article.id)}
-                        className="absolute top-3 right-3 w-8 h-8 rounded-full bg-slate-900/80 backdrop-blur-md text-emerald-400 hover:text-rose-400 border border-emerald-500/30 hover:border-rose-500/40 flex items-center justify-center transition-colors cursor-pointer shadow-md"
+                        className="absolute z-10 top-3 right-3 w-8 h-8 rounded-full bg-slate-900/80 backdrop-blur-md text-emerald-400 hover:text-rose-400 border border-emerald-500/30 hover:border-rose-500/40 flex items-center justify-center transition-colors cursor-pointer shadow-md"
                         title="Retirer des favoris"
                       >
                         <i className="bi bi-bookmark-fill text-sm"></i>
@@ -118,7 +118,12 @@ export const FavoritesPage: React.FC = () => {
                       )}
 
                       <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 line-clamp-2 leading-snug group-hover:text-cyan-500 transition-colors">
-                        <Link to={`/article/${article.id}`}>{article.title}</Link>
+                        <Link
+                          to={`/article/${article.id}`}
+                          className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-cyan-500"
+                        >
+                          {article.title}
+                        </Link>
                       </h2>
 
                       {article.summary && (
@@ -138,12 +143,12 @@ export const FavoritesPage: React.FC = () => {
 
                     <Link
                       to={`/article/${article.id}`}
-                      className="text-cyan-600 dark:text-cyan-400 font-semibold hover:underline flex items-center gap-1"
+                      className="relative z-10 text-cyan-600 dark:text-cyan-400 font-semibold hover:underline flex items-center gap-1"
                     >
                       Lire <i className="bi bi-arrow-right"></i>
                     </Link>
                   </div>
-                </div>
+                </article>
               );
             })}
           </div>

@@ -7,6 +7,7 @@ import { FavoritesPage } from './pages/FavoritesPage';
 import { ArticleDetail } from './pages/ArticleDetail';
 import { ProfilePage } from './pages/ProfilePage';
 import { jwtDecode } from 'jwt-decode';
+import { getUserProfile } from './services/api';
 import './App.css';
 
 // Composant wrapper pour extraire l'ID de l'URL
@@ -23,11 +24,19 @@ export const App: React.FC = () => {
 
   const handleAuthToken = (token: string) => {
     try {
-      const decoded: any = jwtDecode(token);
-      setUser({
-        username: decoded.username,
-        is_staff: decoded.is_staff || false,
-      });
+      const decoded = jwtDecode<{ username?: string; is_staff?: boolean }>(token);
+      const isStaff = decoded.is_staff || false;
+
+      if (decoded.username) {
+        setUser({ username: decoded.username, is_staff: isStaff });
+      } else {
+        getUserProfile()
+          .then((profile) => setUser({ username: profile.username, is_staff: isStaff }))
+          .catch((error) => {
+            console.error('Impossible de charger le profil utilisateur:', error);
+            setUser(null);
+          });
+      }
     } catch (e) {
       console.error("Token invalide", e);
       setUser(null);
